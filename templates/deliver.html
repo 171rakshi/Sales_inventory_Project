@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Delivered Orders • Dealer Order System</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        background: radial-gradient(900px 520px at 50% -20%, rgba(45, 212, 191, 0.22), transparent 60%),
+          linear-gradient(180deg, #020617 0%, #0b1120 60%, #020617 100%);
+        color: #e5e7eb;
+      }
+      .wrap {
+        width: min(960px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 18px 0 32px;
+      }
+      .topbar {
+        border-bottom: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(15, 23, 42, 0.96);
+        backdrop-filter: blur(14px);
+      }
+      .topbar__inner {
+        width: min(960px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 10px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      .btn {
+        border-radius: 999px;
+        border: 1px solid rgba(129, 140, 248, 0.9);
+        background: linear-gradient(135deg, rgba(129, 140, 248, 0.95), rgba(56, 189, 248, 0.9));
+        color: #020617;
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .panel {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 16px;
+        background: radial-gradient(120% 220% at 0% 0%, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.98));
+        border: 1px solid rgba(148, 163, 184, 0.32);
+      }
+      .panel__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .muted {
+        color: rgba(148, 163, 184, 0.9);
+        font-size: 13px;
+      }
+      .tableWrap {
+        overflow: auto;
+        max-height: 460px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 640px;
+      }
+      thead th {
+        text-align: left;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        padding: 10px 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.5);
+        background: rgba(15, 23, 42, 0.96);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      td {
+        padding: 8px 10px;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.9);
+      }
+      tr:hover td {
+        background: rgba(45, 212, 191, 0.16);
+      }
+      .num {
+        text-align: right;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(34, 197, 94, 0.7);
+        padding: 4px 8px;
+        font-size: 11px;
+        color: #bbf7d0;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #22c55e;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">Dealer Order • Delivered</div>
+        <button class="btn" type="button" onclick="location.href='/'">Back to dashboard</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 style="margin: 0 0 4px; font-size: 18px">Delivered Orders</h2>
+            <p class="muted" id="statusLine">Showing only orders with status “Delivered”.</p>
+          </div>
+          <button class="btn" type="button" id="reloadBtn">Reload</button>
+        </div>
+
+        <div class="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Dealer ID</th>
+                <th class="num">Amount</th>
+                <th>Delivered</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody">
+              <tr>
+                <td colspan="4" class="muted">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const $ = (id) => document.getElementById(id);
+        const tbody = $("ordersTbody");
+        const statusLine = $("statusLine");
+        const reloadBtn = $("reloadBtn");
+
+        function setStatus(msg) {
+          if (statusLine) statusLine.textContent = msg;
+        }
+
+        async function apiFetch(url) {
+          const res = await fetch(url);
+          if (!res.ok) {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Error ${res.status}: ${text.slice(0, 140)}`);
+          }
+          if ((res.headers.get("content-type") || "").includes("application/json")) {
+            return res.json();
+          }
+          return null;
+        }
+
+        function render(list) {
+          if (!list || !list.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="muted">No delivered orders yet.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = list
+            .map(
+              (o) => `
+            <tr>
+              <td>${o.order_number ?? ""}</td>
+              <td>${o.dealer ?? ""}</td>
+              <td class="num">${o.total_amount ?? 0}</td>
+              <td><span class="pill"><span class="dot"></span>Delivered</span></td>
+            </tr>
+          `,
+            )
+            .join("");
+        }
+
+        async function load() {
+          setStatus("Loading delivered orders…");
+          tbody.innerHTML = '<tr><td colspan="4" class="muted">Loading…</td></tr>';
+          try {
+            const data = await apiFetch("/api/orders/");
+            const delivered = Array.isArray(data) ? data.filter((o) => o.status === "Delivered") : [];
+            render(delivered);
+            setStatus(`Loaded ${delivered.length} delivered orders`);
+          } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="4" class="muted">Failed to load.</td></tr>';
+            setStatus(err.message || "Failed to load");
+          }
+        }
+
+        if (reloadBtn) reloadBtn.addEventListener("click", load);
+
+        load();
+      })();
+    </script>
+  </body>
+</html>
+

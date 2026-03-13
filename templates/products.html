@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Products • Dealer Order System</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        background: radial-gradient(900px 520px at 10% -10%, rgba(124, 92, 255, 0.35), transparent 55%),
+          linear-gradient(180deg, #070a12 0%, #050814 55%, #070a10 100%);
+        color: #f9fafb;
+      }
+      .wrap {
+        width: min(960px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 18px 0 32px;
+      }
+      .topbar {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(5, 8, 20, 0.9);
+        backdrop-filter: blur(10px);
+      }
+      .topbar__inner {
+        width: min(960px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 10px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .btn {
+        border-radius: 999px;
+        border: 1px solid rgba(129, 140, 248, 0.7);
+        background: linear-gradient(135deg, rgba(129, 140, 248, 0.95), rgba(56, 189, 248, 0.8));
+        color: #0b1120;
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .panel {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 16px;
+        background: radial-gradient(120% 220% at 0% 0%, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.98));
+        border: 1px solid rgba(148, 163, 184, 0.3);
+      }
+      .panel__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: rgba(148, 163, 184, 0.9);
+      }
+      .input {
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        background: rgba(15, 23, 42, 0.8);
+        color: inherit;
+        padding: 8px 10px;
+        min-width: 220px;
+      }
+      .input:focus {
+        outline: none;
+        border-color: rgba(129, 140, 248, 0.9);
+        box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.4);
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .tableWrap {
+        overflow: auto;
+        max-height: 420px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 640px;
+      }
+      thead th {
+        text-align: left;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        padding: 10px 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.5);
+        background: rgba(15, 23, 42, 0.9);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      td {
+        padding: 8px 10px;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.9);
+      }
+      tr:hover td {
+        background: rgba(30, 64, 175, 0.18);
+      }
+      .num {
+        text-align: right;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #22c55e;
+      }
+      .muted {
+        color: rgba(148, 163, 184, 0.9);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">Dealer Order • Products</div>
+        <button class="btn" type="button" onclick="location.href='/'">Back to dashboard</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 style="margin: 0 0 4px; font-size: 18px">Products</h2>
+            <p class="muted" id="statusLine">Manage products via the API.</p>
+          </div>
+        </div>
+
+        <form id="productForm" class="form-grid">
+          <div class="field" style="grid-column: span 6">
+            <span class="label">Name</span>
+            <input class="input" type="text" id="nameInput" placeholder="e.g. Brake Disc" required />
+          </div>
+          <div class="field" style="grid-column: span 3">
+            <span class="label">SKU</span>
+            <input class="input" type="text" id="skuInput" placeholder="e.g. BD001" required />
+          </div>
+          <div class="field" style="grid-column: span 3">
+            <span class="label">Price</span>
+            <input class="input" type="number" id="priceInput" min="0" step="1" placeholder="e.g. 1500" required />
+          </div>
+          <div style="grid-column: span 12; display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn" type="submit">Add product</button>
+            <button class="btn" type="button" id="reloadBtn" style="background: transparent; color: #e5e7eb">Reload list</button>
+          </div>
+        </form>
+
+        <div class="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>SKU</th>
+                <th class="num">Price</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productsTbody">
+              <tr>
+                <td colspan="6" class="muted">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const $ = (id) => document.getElementById(id);
+        const productsTbody = $("productsTbody");
+        const statusLine = $("statusLine");
+        const form = $("productForm");
+        const reloadBtn = $("reloadBtn");
+        const skuInput = $("skuInput");
+
+        function setStatus(msg) {
+          if (statusLine) statusLine.textContent = msg;
+        }
+
+        function getCookie(name) {
+          let cookieValue = null;
+          if (document.cookie && document.cookie !== "") {
+            const cookies = document.cookie.split(";");
+            for (let i = 0; i < cookies.length; i++) {
+              const cookie = cookies[i].trim();
+              if (cookie.substring(0, name.length + 1) === name + "=") {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+              }
+            }
+          }
+          return cookieValue;
+        }
+
+        async function apiFetch(url, options) {
+          const opts = options || {};
+          opts.headers = opts.headers || {};
+          if (opts.method && opts.method !== "GET") {
+            const csrftoken = getCookie("csrftoken");
+            if (csrftoken) opts.headers["X-CSRFToken"] = csrftoken;
+            opts.headers["Content-Type"] = "application/json";
+          }
+          const res = await fetch(url, opts);
+          if (!res.ok) {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Error ${res.status}: ${text.slice(0, 140)}`);
+          }
+          if ((res.headers.get("content-type") || "").includes("application/json")) {
+            return res.json();
+          }
+          return null;
+        }
+
+        function render(products) {
+          if (!products || !products.length) {
+            productsTbody.innerHTML = '<tr><td colspan="6" class="muted">No products yet.</td></tr>';
+            return;
+          }
+          productsTbody.innerHTML = products
+            .map(
+              (p) => `
+            <tr data-id="${p.id}">
+              <td>${p.id}</td>
+              <td>${p.name}</td>
+              <td>${p.sku}</td>
+              <td class="num">${p.price}</td>
+              <td><span class="pill"><span class="dot"></span>Active</span></td>
+              <td>
+                <button type="button" class="btn" data-action="delete" data-id="${p.id}" style="padding:4px 10px;font-size:11px">Remove</button>
+              </td>
+            </tr>
+          `,
+            )
+            .join("");
+        }
+
+        async function load() {
+          setStatus("Loading products…");
+          productsTbody.innerHTML = '<tr><td colspan="6" class="muted">Loading…</td></tr>';
+          try {
+            const data = await apiFetch("/api/products/");
+            render(data);
+            setStatus(`Loaded ${data.length} products`);
+          } catch (err) {
+            productsTbody.innerHTML = '<tr><td colspan="6" class="muted">Failed to load.</td></tr>';
+            setStatus(err.message || "Failed to load");
+          }
+        }
+
+        if (form) {
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = $("nameInput").value.trim();
+            const sku = $("skuInput").value.trim();
+            const price = $("priceInput").value.trim();
+            if (!name || !sku || !price) return;
+            try {
+              setStatus("Adding product…");
+              await apiFetch("/api/products/", {
+                method: "POST",
+                body: JSON.stringify({ name, sku, price }),
+              });
+              form.reset();
+              await load();
+              setStatus("Product added");
+            } catch (err) {
+              setStatus(err.message || "Failed to add product");
+            }
+          });
+        }
+
+        if (productsTbody) {
+          productsTbody.addEventListener("click", async (e) => {
+            const btn = e.target.closest("[data-action='delete']");
+            if (!btn) return;
+            const id = btn.getAttribute("data-id");
+            if (!id) return;
+            if (!confirm("Remove this product?")) return;
+            try {
+              setStatus("Removing…");
+              await apiFetch(`/api/products/${id}/`, { method: "DELETE" });
+              await load();
+              setStatus("Product removed");
+            } catch (err) {
+              setStatus(err.message || "Failed to remove");
+            }
+          });
+        }
+
+        if (reloadBtn) reloadBtn.addEventListener("click", load);
+
+        if (skuInput) {
+          skuInput.addEventListener("input", () => {
+            const next = skuInput.value
+              .trim()
+              .toUpperCase()
+              .replace(/\s+/g, "-")
+              .replace(/[^A-Z0-9_-]/g, "");
+            if (next !== skuInput.value) skuInput.value = next;
+          });
+        }
+
+        load();
+      })();
+    </script>
+  </body>
+</html>
+

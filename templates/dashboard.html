@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dealer Order System</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --panel: rgba(255, 255, 255, 0.06);
+        --stroke: rgba(255, 255, 255, 0.12);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.68);
+        --accent: #7c5cff;
+        --accent2: #2df2c5;
+        --danger: #ff3d71;
+        --warn: #ffb020;
+        --r-lg: 16px;
+        --r-md: 12px;
+        --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        background: radial-gradient(1200px 700px at 15% -10%, rgba(124, 92, 255, 0.55), transparent 60%),
+          radial-gradient(900px 520px at 85% 0%, rgba(45, 242, 197, 0.35), transparent 55%),
+          linear-gradient(180deg, #070a12 0%, var(--bg) 55%, #070a10 100%);
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        line-height: 1.45;
+      }
+
+      .wrap {
+        width: min(1100px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 22px 0 34px;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background: linear-gradient(180deg, rgba(8, 11, 18, 0.88), rgba(8, 11, 18, 0.55));
+      }
+
+      .topbar__inner {
+        width: min(1100px, calc(100% - 32px));
+        margin-inline: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 0;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 220px;
+      }
+
+      .brand__mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        background: radial-gradient(14px 14px at 30% 30%, rgba(255, 255, 255, 0.35), transparent 65%),
+          linear-gradient(135deg, rgba(124, 92, 255, 0.95), rgba(45, 242, 197, 0.85));
+        box-shadow: 0 12px 30px rgba(124, 92, 255, 0.25);
+      }
+
+      .brand__name {
+        font-weight: 760;
+      }
+
+      .brand__meta {
+        color: rgba(255, 255, 255, 0.52);
+        font-size: 12px;
+        margin-top: 2px;
+      }
+
+      .btn {
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+        user-select: none;
+      }
+
+      .btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.22);
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn--primary {
+        border-color: rgba(124, 92, 255, 0.65);
+        background: linear-gradient(135deg, rgba(124, 92, 255, 0.95), rgba(124, 92, 255, 0.55));
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 14px;
+        padding: 16px 0 18px;
+      }
+
+      .card {
+        grid-column: span 12;
+        padding: 16px;
+        border-radius: var(--r-lg);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.05));
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      @media (min-width: 820px) {
+        .card {
+          grid-column: span 6;
+        }
+      }
+
+      @media (min-width: 1000px) {
+        .card {
+          grid-column: span 3;
+        }
+      }
+
+      .card__label {
+        color: rgba(255, 255, 255, 0.52);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+      }
+
+      .card__value {
+        font-size: 34px;
+        font-weight: 780;
+        margin-top: 8px;
+        letter-spacing: -0.02em;
+      }
+
+      .card__hint {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .panel {
+        border-radius: var(--r-lg);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.04));
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .panel__head {
+        padding: 16px 16px 12px;
+        display: flex;
+        gap: 14px;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      }
+
+      .panel__title {
+        margin: 0;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+
+      .panel__desc {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: flex-end;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .label {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.52);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .input {
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        color: var(--text);
+        padding: 10px 12px;
+        min-width: 220px;
+        outline: none;
+      }
+
+      .input:focus {
+        border-color: rgba(124, 92, 255, 0.8);
+        box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.2);
+      }
+
+      .tableWrap {
+        overflow: auto;
+        max-height: 420px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 680px;
+      }
+
+      thead th {
+        text-align: left;
+        padding: 12px 16px;
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        background: rgba(0, 0, 0, 0.18);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+
+      td {
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        vertical-align: top;
+      }
+
+      tr:hover td {
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(0, 0, 0, 0.18);
+        color: rgba(255, 255, 255, 0.86);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent2);
+        box-shadow: 0 0 0 4px rgba(45, 242, 197, 0.14);
+      }
+
+      .dot--warn {
+        background: var(--warn);
+        box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.14);
+      }
+
+      .dot--danger {
+        background: var(--danger);
+        box-shadow: 0 0 0 4px rgba(255, 61, 113, 0.14);
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .panel__foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">
+          <div class="brand__mark" aria-hidden="true">SI</div>
+          <div class="brand__text">
+            <div class="brand__name">Dealer Order Management</div>
+            <div class="brand__meta">Dashboard</div>
+          </div>
+        </div>
+
+        <button class="btn btn--primary" id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="grid" aria-label="KPIs">
+        <article class="card">
+          <div class="card__label">Products</div>
+          <div class="card__value" id="kpiProducts">—</div>
+          <div class="card__hint">Total products in catalog</div>
+        </article>
+        <article class="card">
+          <div class="card__label">Avg. Price</div>
+          <div class="card__value" id="kpiAvgPrice">—</div>
+          <div class="card__hint">Across listed products</div>
+        </article>
+        <article class="card">
+          <div class="card__label">Most Expensive</div>
+          <div class="card__value" id="kpiMaxPrice">—</div>
+          <div class="card__hint" id="kpiMaxName">—</div>
+        </article>
+        <article class="card">
+          <div class="card__label">Cheapest</div>
+          <div class="card__value" id="kpiMinPrice">—</div>
+          <div class="card__hint" id="kpiMinName">—</div>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Add Product</h2>
+            <p class="panel__desc">Basic form styling + a small JS enhancement (client-side SKU formatting and live search below).</p>
+          </div>
+
+          <div class="controls">
+            <label class="field">
+              <span class="label">Search</span>
+              <input class="input" id="searchInput" type="search" placeholder="Search by name or SKU…" />
+            </label>
+          </div>
+        </div>
+
+        <div style="padding: 14px 16px 4px">
+          <form method="post" id="productForm" style="display: grid; gap: 10px; grid-template-columns: repeat(12, 1fr)">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="product" />
+
+            <label class="field" style="grid-column: span 12">
+              <span class="label">Product Name</span>
+              <input class="input" type="text" name="name" placeholder="e.g. Brake Disc" required />
+            </label>
+
+            <label class="field" style="grid-column: span 12; max-width: 520px">
+              <span class="label">SKU</span>
+              <input class="input" id="skuInput" type="text" name="sku" placeholder="e.g. BD001" required />
+            </label>
+
+            <label class="field" style="grid-column: span 12; max-width: 360px">
+              <span class="label">Price</span>
+              <input class="input" type="number" name="price" min="0" step="1" placeholder="e.g. 1500" required />
+            </label>
+
+            <div style="grid-column: span 12; display: flex; gap: 10px; flex-wrap: wrap; padding: 6px 0 2px">
+              <button class="btn btn--primary" type="submit">Add Product</button>
+              <button class="btn" id="resetBtn" type="button">Reset</button>
+              <span class="muted" id="statusLine" style="align-self: center">Ready</span>
+            </div>
+          </form>
+        </div>
+
+        <div class="tableWrap" role="region" aria-label="Product table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>SKU</th>
+                <th class="num">Price</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productsTbody">
+              {% for product in products %}
+              <tr data-name="{{ product.name|lower }}" data-sku="{{ product.sku|lower }}" data-price="{{ product.price }}">
+                <td>{{ product.id }}</td>
+                <td>{{ product.name }}</td>
+                <td>{{ product.sku }}</td>
+                <td class="num">{{ product.price }}</td>
+                <td>
+                  <span class="pill">
+                    <span class="dot"></span>
+                    Active
+                  </span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn"
+                    data-action="delete-product"
+                    data-id="{{ product.id }}"
+                    style="padding: 6px 10px; font-size: 12px"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="6" class="muted">
+                  No products yet. Example: <strong>Brake Disc</strong> • SKU <strong>BD001</strong> • Price <strong>1500</strong>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel__foot"></div>
+      </section>
+
+      <section class="panel" aria-label="Dealers">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Dealers</h2>
+            <p class="panel__desc">View all dealers from the API.</p>
+          </div>
+          <div class="controls">
+            <button class="btn btn--primary" type="button" id="loadDealersBtn">Load dealers</button>
+          </div>
+        </div>
+        <div class="tableWrap" role="region" aria-label="Dealer table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Address</th>
+              </tr>
+            </thead>
+            <tbody id="dealersTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Inventory">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Inventory</h2>
+            <p class="panel__desc">Quantity on hand per product.</p>
+          </div>
+          <div class="controls">
+            <button class="btn btn--primary" type="button" id="loadInventoryBtn">Load inventory</button>
+          </div>
+        </div>
+        <div class="tableWrap" role="region" aria-label="Inventory table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="num">Quantity</th>
+                <th>Last updated</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Orders">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Orders</h2>
+          </div>
+          <div class="controls">
+            <button class="btn btn--primary" type="button" id="loadOrdersBtn">Load orders</button>
+          </div>
+        </div>
+        <div class="tableWrap" role="region" aria-label="Order table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Dealer ID</th>
+                <th class="num">Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const $ = (id) => document.getElementById(id);
+        const searchInput = $("searchInput");
+        const skuInput = $("skuInput");
+        const resetBtn = $("resetBtn");
+        const refreshBtn = $("refreshBtn");
+        const statusLine = $("statusLine");
+        const tbody = $("productsTbody");
+        const dealersTbody = $("dealersTbody");
+        const inventoryTbody = $("inventoryTbody");
+        const ordersTbody = $("ordersTbody");
+        const loadDealersBtn = $("loadDealersBtn");
+        const loadInventoryBtn = $("loadInventoryBtn");
+        const loadOrdersBtn = $("loadOrdersBtn");
+
+        function setStatus(text) {
+          if (statusLine) statusLine.textContent = text;
+        }
+
+        function normalizeSku(value) {
+          return String(value || "")
+            .trim()
+            .toUpperCase()
+            .replace(/\s+/g, "-")
+            .replace(/[^A-Z0-9_-]/g, "");
+        }
+
+        function setStatus(text) {
+          if (statusLine) statusLine.textContent = text;
+        }
+
+        function normalizeSku(value) {
+          return String(value || "")
+            .trim()
+            .toUpperCase()
+            .replace(/\s+/g, "-")
+            .replace(/[^A-Z0-9_-]/g, "");
+        }
+
+        function applySearch() {
+          const q = String(searchInput?.value || "").trim().toLowerCase();
+          const rows = tbody ? Array.from(tbody.querySelectorAll("tr[data-name]")) : [];
+
+          let shown = 0;
+          for (const tr of rows) {
+            const name = tr.getAttribute("data-name") || "";
+            const sku = tr.getAttribute("data-sku") || "";
+            const ok = !q || name.includes(q) || sku.includes(q);
+            tr.style.display = ok ? "" : "none";
+            if (ok) shown += 1;
+          }
+
+          if (rows.length) setStatus(`Showing ${shown} of ${rows.length} products`);
+        }
+
+        function getCookie(name) {
+          let cookieValue = null;
+          if (document.cookie && document.cookie !== "") {
+            const cookies = document.cookie.split(";");
+            for (let i = 0; i < cookies.length; i++) {
+              const cookie = cookies[i].trim();
+              if (cookie.substring(0, name.length + 1) === name + "=") {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+              }
+            }
+          }
+          return cookieValue;
+        }
+
+        async function apiFetch(url, options) {
+          const opts = options || {};
+          opts.headers = opts.headers || {};
+          if (!opts.method || opts.method === "GET") {
+            // no CSRF needed
+          } else {
+            const csrftoken = getCookie("csrftoken");
+            if (csrftoken) {
+              opts.headers["X-CSRFToken"] = csrftoken;
+            }
+          }
+          const response = await fetch(url, opts);
+          if (!response.ok) {
+            const text = await response.text().catch(() => "");
+            throw new Error(`Request failed: ${response.status} ${response.statusText}${text ? " - " + text.slice(0, 140) : ""}`);
+          }
+          const contentType = response.headers.get("content-type") || "";
+          if (contentType.includes("application/json")) {
+            return response.json();
+          }
+          return null;
+        }
+
+        function wireDeleteProduct() {
+          if (!tbody) return;
+          tbody.addEventListener("click", async (event) => {
+            const btn = event.target.closest("[data-action='delete-product']");
+            if (!btn) return;
+            const id = btn.getAttribute("data-id");
+            if (!id) return;
+            if (!confirm("Remove this product?")) return;
+            try {
+              await apiFetch(`/api/products/${id}/`, { method: "DELETE" });
+              const row = btn.closest("tr");
+              if (row) row.remove();
+              applySearch();
+              setStatus(`Product ${id} removed`);
+            } catch (error) {
+              setStatus(error?.message || "Failed to remove product");
+            }
+          });
+        }
+
+        async function loadDealers() {
+          if (!dealersTbody) return;
+          dealersTbody.innerHTML = `<tr><td colspan="4" class="muted">Loading dealers…</td></tr>`;
+          setStatus("Loading dealers…");
+          try {
+            const data = await apiFetch("/api/dealers/");
+            if (!Array.isArray(data) || !data.length) {
+              dealersTbody.innerHTML = `<tr><td colspan="4" class="muted">No dealers found.</td></tr>`;
+              setStatus("No dealers found");
+              return;
+            }
+            dealersTbody.innerHTML = data
+              .map(
+                (d) => `
+              <tr>
+                <td>${d.name ?? ""}</td>
+                <td>${d.email ?? ""}</td>
+                <td>${d.phone ?? ""}</td>
+                <td>${d.address ?? ""}</td>
+              </tr>
+            `,
+              )
+              .join("");
+            setStatus(`Loaded ${data.length} dealers`);
+          } catch (error) {
+            dealersTbody.innerHTML = `<tr><td colspan="4" class="muted">Failed to load dealers.</td></tr>`;
+            setStatus(error?.message || "Failed to load dealers");
+          }
+        }
+
+        async function loadInventory() {
+          if (!inventoryTbody) return;
+          inventoryTbody.innerHTML = `<tr><td colspan="3" class="muted">Loading inventory…</td></tr>`;
+          setStatus("Loading inventory…");
+          try {
+            const data = await apiFetch("/api/inventory/");
+            if (!Array.isArray(data) || !data.length) {
+              inventoryTbody.innerHTML = `<tr><td colspan="3" class="muted">No inventory records.</td></tr>`;
+              setStatus("No inventory records");
+              return;
+            }
+            inventoryTbody.innerHTML = data
+              .map(
+                (i) => `
+              <tr>
+                <td>${i.product_name ?? i.product ?? ""}</td>
+                <td class="num">${i.quantity ?? 0}</td>
+                <td>${i.updated_at ?? ""}</td>
+              </tr>
+            `,
+              )
+              .join("");
+            setStatus(`Loaded ${data.length} inventory records`);
+          } catch (error) {
+            inventoryTbody.innerHTML = `<tr><td colspan="3" class="muted">Failed to load inventory.</td></tr>`;
+            setStatus(error?.message || "Failed to load inventory");
+          }
+        }
+
+        function statusPill(status) {
+          const s = String(status || "").toLowerCase();
+          if (s === "delivered") {
+            return '<span class="pill"><span class="dot"></span>Delivered</span>';
+          }
+          if (s === "confirmed") {
+            return '<span class="pill"><span class="dot dot--warn"></span>Confirmed</span>';
+          }
+          return '<span class="pill"><span class="dot dot--danger"></span>Draft</span>';
+        }
+
+        async function loadOrders() {
+          if (!ordersTbody) return;
+          ordersTbody.innerHTML = `<tr><td colspan="4" class="muted">Loading orders…</td></tr>`;
+          setStatus("Loading orders…");
+          try {
+            const data = await apiFetch("/api/orders/");
+            if (!Array.isArray(data) || !data.length) {
+              ordersTbody.innerHTML = `<tr><td colspan="4" class="muted">No orders yet.</td></tr>`;
+              setStatus("No orders");
+              return;
+            }
+            ordersTbody.innerHTML = data
+              .map((o) => {
+                const actions = [];
+                if (o.status === "Draft") {
+                  actions.push(
+                    `<button type="button" class="btn" data-action="confirm-order" data-id="${o.id}" style="padding: 6px 10px; font-size: 12px">Confirm</button>`,
+                  );
+                } else if (o.status === "Confirmed") {
+                  actions.push(
+                    `<button type="button" class="btn" data-action="deliver-order" data-id="${o.id}" style="padding: 6px 10px; font-size: 12px">Deliver</button>`,
+                  );
+                }
+                return `
+              <tr>
+                <td>${o.order_number ?? ""}</td>
+                <td>${o.dealer ?? ""}</td>
+                <td class="num">${o.total_amount ?? 0}</td>
+                <td>
+                  ${statusPill(o.status)}
+                  ${actions.join(" ")}
+                </td>
+              </tr>
+            `;
+              })
+              .join("");
+            setStatus(`Loaded ${data.length} orders`);
+          } catch (error) {
+            ordersTbody.innerHTML = `<tr><td colspan="4" class="muted">Failed to load orders.</td></tr>`;
+            setStatus(error?.message || "Failed to load orders");
+          }
+        }
+
+        if (skuInput) {
+          skuInput.addEventListener("input", () => {
+            const next = normalizeSku(skuInput.value);
+            if (next !== skuInput.value) skuInput.value = next;
+          });
+        }
+
+        if (searchInput) searchInput.addEventListener("input", applySearch);
+
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            const form = $("productForm");
+            if (form) form.reset();
+            if (searchInput) searchInput.value = "";
+            setStatus("Reset");
+            applySearch();
+          });
+        }
+
+        if (refreshBtn) refreshBtn.addEventListener("click", () => window.location.reload());
+        if (loadDealersBtn) loadDealersBtn.addEventListener("click", loadDealers);
+        if (loadInventoryBtn) loadInventoryBtn.addEventListener("click", loadInventory);
+        if (loadOrdersBtn) loadOrdersBtn.addEventListener("click", loadOrders);
+
+        if (ordersTbody) {
+          ordersTbody.addEventListener("click", async (event) => {
+            const target = event.target;
+            const confirmBtn = target.closest("[data-action='confirm-order']");
+            const deliverBtn = target.closest("[data-action='deliver-order']");
+            try {
+              if (confirmBtn) {
+                const id = confirmBtn.getAttribute("data-id");
+                if (!id) return;
+                await apiFetch(`/api/orders/${id}/confirm/`, { method: "POST" });
+                setStatus(`Order ${id} confirmed`);
+                await loadOrders();
+              } else if (deliverBtn) {
+                const id = deliverBtn.getAttribute("data-id");
+                if (!id) return;
+                await apiFetch(`/api/orders/${id}/deliver/`, { method: "POST" });
+                setStatus(`Order ${id} delivered`);
+                await loadOrders();
+              }
+            } catch (error) {
+              setStatus(error?.message || "Failed to update order");
+            }
+          });
+        }
+
+        wireDeleteProduct();
+
+        // Initial status
+        applySearch();
+        setStatus("Ready");
+
+        // KPI calculation from table (pure frontend)
+        const rows = tbody ? Array.from(tbody.querySelectorAll("tr[data-price]")) : [];
+        const prices = rows
+          .map((tr) => Number(tr.getAttribute("data-price")))
+          .filter((n) => typeof n === "number" && !Number.isNaN(n));
+
+        const fmtMoney = (n) => {
+          if (typeof n !== "number" || Number.isNaN(n)) return "—";
+          return new Intl.NumberFormat(undefined, { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
+        };
+
+        const kpiProducts = $("kpiProducts");
+        const kpiAvgPrice = $("kpiAvgPrice");
+        const kpiMaxPrice = $("kpiMaxPrice");
+        const kpiMinPrice = $("kpiMinPrice");
+        const kpiMaxName = $("kpiMaxName");
+        const kpiMinName = $("kpiMinName");
+
+        if (kpiProducts) kpiProducts.textContent = String(rows.length || 0);
+
+        if (prices.length) {
+          const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+          const max = Math.max(...prices);
+          const min = Math.min(...prices);
+          if (kpiAvgPrice) kpiAvgPrice.textContent = fmtMoney(avg);
+          if (kpiMaxPrice) kpiMaxPrice.textContent = fmtMoney(max);
+          if (kpiMinPrice) kpiMinPrice.textContent = fmtMoney(min);
+
+          const maxRow = rows.find((tr) => Number(tr.getAttribute("data-price")) === max);
+          const minRow = rows.find((tr) => Number(tr.getAttribute("data-price")) === min);
+          if (kpiMaxName) kpiMaxName.textContent = maxRow ? maxRow.querySelectorAll("td")[1]?.textContent || "—" : "—";
+          if (kpiMinName) kpiMinName.textContent = minRow ? minRow.querySelectorAll("td")[1]?.textContent || "—" : "—";
+        } else {
+          if (kpiAvgPrice) kpiAvgPrice.textContent = "—";
+          if (kpiMaxPrice) kpiMaxPrice.textContent = "—";
+          if (kpiMinPrice) kpiMinPrice.textContent = "—";
+          if (kpiMaxName) kpiMaxName.textContent = "No data";
+          if (kpiMinName) kpiMinName.textContent = "No data";
+        }
+      })();
+    </script>
+  </body>
+</html>

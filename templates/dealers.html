@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dealers • Dealer Order System</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        background: linear-gradient(145deg, #020617 0%, #0b1120 50%, #020617 100%);
+        color: #e5e7eb;
+      }
+      .wrap {
+        width: min(960px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 18px 0 32px;
+      }
+      .topbar {
+        border-bottom: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(15, 23, 42, 0.94);
+        backdrop-filter: blur(14px);
+      }
+      .topbar__inner {
+        width: min(960px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 10px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      .btn {
+        border-radius: 999px;
+        border: 1px solid rgba(96, 165, 250, 0.8);
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(45, 212, 191, 0.9));
+        color: #020617;
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .panel {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 16px;
+        background: radial-gradient(120% 220% at 0% 0%, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.98));
+        border: 1px solid rgba(148, 163, 184, 0.32);
+      }
+      .panel__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .muted {
+        color: rgba(148, 163, 184, 0.9);
+        font-size: 13px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: rgba(148, 163, 184, 0.9);
+      }
+      .input {
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        background: rgba(15, 23, 42, 0.8);
+        color: inherit;
+        padding: 8px 10px;
+      }
+      .input:focus {
+        outline: none;
+        border-color: rgba(56, 189, 248, 0.9);
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.5);
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .tableWrap {
+        overflow: auto;
+        max-height: 440px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 640px;
+      }
+      thead th {
+        text-align: left;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        padding: 10px 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.5);
+        background: rgba(15, 23, 42, 0.96);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      td {
+        padding: 8px 10px;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.9);
+      }
+      tr:hover td {
+        background: rgba(22, 163, 74, 0.14);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #22c55e;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">Dealer Order • Dealers</div>
+        <button class="btn" type="button" onclick="location.href='/'">Back to dashboard</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 style="margin: 0 0 4px; font-size: 18px">Dealers</h2>
+            <p class="muted" id="statusLine">Create and browse dealers via the API.</p>
+          </div>
+        </div>
+
+        <form id="dealerForm" class="form-grid">
+          <div class="field" style="grid-column: span 6">
+            <span class="label">Name</span>
+            <input class="input" type="text" id="nameInput" placeholder="e.g. AutoCare Spares" required />
+          </div>
+          <div className="field" style="grid-column: span 6">
+            <span class="label">Email</span>
+            <input class="input" type="email" id="emailInput" placeholder="dealer@example.com" required />
+          </div>
+          <div class="field" style="grid-column: span 4">
+            <span class="label">Phone</span>
+            <input class="input" type="text" id="phoneInput" placeholder="+91-98765-43210" required />
+          </div>
+          <div class="field" style="grid-column: span 8">
+            <span class="label">Address</span>
+            <input class="input" type="text" id="addressInput" placeholder="Street, City, State" required />
+          </div>
+          <div style="grid-column: span 12; display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn" type="submit">Add dealer</button>
+            <button class="btn" type="button" id="reloadBtn" style="background: transparent; color: #e5e7eb">Reload list</button>
+          </div>
+        </form>
+
+        <div class="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="dealersTbody">
+              <tr>
+                <td colspan="5" class="muted">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const $ = (id) => document.getElementById(id);
+        const tbody = $("dealersTbody");
+        const statusLine = $("statusLine");
+        const form = $("dealerForm");
+        const reloadBtn = $("reloadBtn");
+
+        function setStatus(msg) {
+          if (statusLine) statusLine.textContent = msg;
+        }
+
+        function getCookie(name) {
+          let cookieValue = null;
+          if (document.cookie && document.cookie !== "") {
+            const cookies = document.cookie.split(";");
+            for (let i = 0; i < cookies.length; i++) {
+              const cookie = cookies[i].trim();
+              if (cookie.substring(0, name.length + 1) === name + "=") {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+              }
+            }
+          }
+          return cookieValue;
+        }
+
+        async function apiFetch(url, options) {
+          const opts = options || {};
+          opts.headers = opts.headers || {};
+          if (opts.method && opts.method !== "GET") {
+            const csrftoken = getCookie("csrftoken");
+            if (csrftoken) opts.headers["X-CSRFToken"] = csrftoken;
+            opts.headers["Content-Type"] = "application/json";
+          }
+          const res = await fetch(url, opts);
+          if (!res.ok) {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Error ${res.status}: ${text.slice(0, 140)}`);
+          }
+          if ((res.headers.get("content-type") || "").includes("application/json")) {
+            return res.json();
+          }
+          return null;
+        }
+
+        function render(list) {
+          if (!list || !list.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="muted">No dealers yet.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = list
+            .map(
+              (d) => `
+            <tr data-id="${d.id}">
+              <td>${d.name}</td>
+              <td>${d.email}</td>
+              <td>${d.phone}</td>
+              <td>${d.address}</td>
+              <td>
+                <button type="button" class="btn" data-action="delete" data-id="${d.id}" style="padding:4px 10px;font-size:11px">Remove</button>
+              </td>
+            </tr>
+          `,
+            )
+            .join("");
+        }
+
+        async function load() {
+          setStatus("Loading dealers…");
+          tbody.innerHTML = '<tr><td colspan="5" class="muted">Loading…</td></tr>';
+          try {
+            const data = await apiFetch("/api/dealers/");
+            render(data);
+            setStatus(`Loaded ${data.length} dealers`);
+          } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="5" class="muted">Failed to load.</td></tr>';
+            setStatus(err.message || "Failed to load");
+          }
+        }
+
+        if (form) {
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+              name: $("nameInput").value.trim(),
+              email: $("emailInput").value.trim(),
+              phone: $("phoneInput").value.trim(),
+              address: $("addressInput").value.trim(),
+            };
+            if (!payload.name || !payload.email) return;
+            try {
+              setStatus("Adding dealer…");
+              await apiFetch("/api/dealers/", { method: "POST", body: JSON.stringify(payload) });
+              form.reset();
+              await load();
+              setStatus("Dealer added");
+            } catch (err) {
+              setStatus(err.message || "Failed to add dealer");
+            }
+          });
+        }
+
+        if (tbody) {
+          tbody.addEventListener("click", async (e) => {
+            const btn = e.target.closest("[data-action='delete']");
+            if (!btn) return;
+            const id = btn.getAttribute("data-id");
+            if (!id) return;
+            if (!confirm("Remove this dealer?")) return;
+            try {
+              setStatus("Removing dealer…");
+              await apiFetch(`/api/dealers/${id}/`, { method: "DELETE" });
+              await load();
+              setStatus("Dealer removed");
+            } catch (err) {
+              setStatus(err.message || "Failed to remove dealer");
+            }
+          });
+        }
+
+        if (reloadBtn) reloadBtn.addEventListener("click", load);
+
+        load();
+      })();
+    </script>
+  </body>
+</html>
+

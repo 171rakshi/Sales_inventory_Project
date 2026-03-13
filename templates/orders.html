@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orders • Dealer Order System</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        background: radial-gradient(900px 520px at 10% -10%, rgba(248, 250, 252, 0.15), transparent 60%),
+          linear-gradient(180deg, #020617 0%, #0b1120 60%, #020617 100%);
+        color: #e5e7eb;
+      }
+      .wrap {
+        width: min(960px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 18px 0 32px;
+      }
+      .topbar {
+        border-bottom: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(15, 23, 42, 0.96);
+        backdrop-filter: blur(14px);
+      }
+      .topbar__inner {
+        width: min(960px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 10px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      .btn {
+        border-radius: 999px;
+        border: 1px solid rgba(129, 140, 248, 0.9);
+        background: linear-gradient(135deg, rgba(129, 140, 248, 0.95), rgba(56, 189, 248, 0.9));
+        color: #020617;
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .btn--ghost {
+        background: transparent;
+        color: #e5e7eb;
+        border-color: rgba(148, 163, 184, 0.6);
+      }
+      .panel {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 16px;
+        background: radial-gradient(120% 220% at 0% 0%, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.98));
+        border: 1px solid rgba(148, 163, 184, 0.32);
+      }
+      .panel__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .muted {
+        color: rgba(148, 163, 184, 0.9);
+        font-size: 13px;
+      }
+      .tableWrap {
+        overflow: auto;
+        max-height: 460px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 640px;
+      }
+      thead th {
+        text-align: left;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        padding: 10px 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.5);
+        background: rgba(15, 23, 42, 0.96);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      td {
+        padding: 8px 10px;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.9);
+      }
+      tr:hover td {
+        background: rgba(56, 189, 248, 0.14);
+      }
+      .num {
+        text-align: right;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+      }
+      .dot.draft {
+        background: #ef4444;
+      }
+      .dot.confirmed {
+        background: #fbbf24;
+      }
+      .dot.delivered {
+        background: #22c55e;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">Dealer Order • Orders</div>
+        <button class="btn" type="button" onclick="location.href='/'">Back to dashboard</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 style="margin: 0 0 4px; font-size: 18px">Orders</h2>
+            <p class="muted" id="statusLine">Review, confirm, and deliver orders.</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn btn--ghost" type="button" id="reloadBtn">Reload</button>
+          </div>
+        </div>
+
+        <div class="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Dealer ID</th>
+                <th class="num">Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody">
+              <tr>
+                <td colspan="5" class="muted">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const $ = (id) => document.getElementById(id);
+        const tbody = $("ordersTbody");
+        const statusLine = $("statusLine");
+        const reloadBtn = $("reloadBtn");
+
+        function setStatus(msg) {
+          if (statusLine) statusLine.textContent = msg;
+        }
+
+        function getCookie(name) {
+          let cookieValue = null;
+          if (document.cookie && document.cookie !== "") {
+            const cookies = document.cookie.split(";");
+            for (let i = 0; i < cookies.length; i++) {
+              const cookie = cookies[i].trim();
+              if (cookie.substring(0, name.length + 1) === name + "=") {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+              }
+            }
+          }
+          return cookieValue;
+        }
+
+        async function apiFetch(url, options) {
+          const opts = options || {};
+          opts.headers = opts.headers || {};
+          if (opts.method && opts.method !== "GET") {
+            const csrftoken = getCookie("csrftoken");
+            if (csrftoken) opts.headers["X-CSRFToken"] = csrftoken;
+          }
+          const res = await fetch(url, opts);
+          if (!res.ok) {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Error ${res.status}: ${text.slice(0, 140)}`);
+          }
+          if ((res.headers.get("content-type") || "").includes("application/json")) {
+            return res.json();
+          }
+          return null;
+        }
+
+        function pill(status) {
+          const s = String(status || "").toLowerCase();
+          if (s === "delivered") return '<span class="pill"><span class="dot delivered"></span>Delivered</span>';
+          if (s === "confirmed") return '<span class="pill"><span class="dot confirmed"></span>Confirmed</span>';
+          return '<span class="pill"><span class="dot draft"></span>Draft</span>';
+        }
+
+        function render(list) {
+          if (!list || !list.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="muted">No orders yet.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = list
+            .map((o) => {
+              const actions = [];
+              if (o.status === "Draft") {
+                actions.push(
+                  `<button type="button" class="btn btn--ghost" data-action="confirm" data-id="${o.id}" style="padding:4px 10px;font-size:11px">Confirm</button>`,
+                );
+              } else if (o.status === "Confirmed") {
+                actions.push(
+                  `<button type="button" class="btn btn--ghost" data-action="deliver" data-id="${o.id}" style="padding:4px 10px;font-size:11px">Deliver</button>`,
+                );
+              }
+              return `
+            <tr>
+              <td>${o.order_number ?? ""}</td>
+              <td>${o.dealer ?? ""}</td>
+              <td class="num">${o.total_amount ?? 0}</td>
+              <td>${pill(o.status)}</td>
+              <td>${actions.join(" ")}</td>
+            </tr>
+          `;
+            })
+            .join("");
+        }
+
+        async function load() {
+          setStatus("Loading orders…");
+          tbody.innerHTML = '<tr><td colspan="5" class="muted">Loading…</td></tr>';
+          try {
+            const data = await apiFetch("/api/orders/");
+            render(data);
+            setStatus(`Loaded ${data.length} orders`);
+          } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="5" class="muted">Failed to load.</td></tr>';
+            setStatus(err.message || "Failed to load");
+          }
+        }
+
+        if (tbody) {
+          tbody.addEventListener("click", async (e) => {
+            const confirmBtn = e.target.closest("[data-action='confirm']");
+            const deliverBtn = e.target.closest("[data-action='deliver']");
+            try {
+              if (confirmBtn) {
+                const id = confirmBtn.getAttribute("data-id");
+                if (!id) return;
+                setStatus("Confirming order…");
+                await apiFetch(`/api/orders/${id}/confirm/`, { method: "POST" });
+                await load();
+                setStatus(`Order ${id} confirmed`);
+              } else if (deliverBtn) {
+                const id = deliverBtn.getAttribute("data-id");
+                if (!id) return;
+                setStatus("Delivering order…");
+                await apiFetch(`/api/orders/${id}/deliver/`, { method: "POST" });
+                await load();
+                setStatus(`Order ${id} delivered`);
+              }
+            } catch (err) {
+              setStatus(err.message || "Failed to update order");
+            }
+          });
+        }
+
+        if (reloadBtn) reloadBtn.addEventListener("click", load);
+
+        load();
+      })();
+    </script>
+  </body>
+</html>
+
